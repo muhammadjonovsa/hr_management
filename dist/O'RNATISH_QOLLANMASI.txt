@@ -1,0 +1,126 @@
+HR MANAGEMENT — O'RNATISH QO'LLANMASI
+=====================================
+
+Bu papkada 2 ta fayl bor:
+1. Setup.exe          — dasturni o'rnatuvchi
+2. HR_Management_Trust.cer  — ishonchli sertifikat (faqat 1 marta o'rnatiladi)
+
+
+QADAM 1: SERTIFIKATNI O'RNATISH (faqat birinchi marta, ~1 daqiqa)
+------------------------------------------------------------------
+Windows 10/11 "publisher tasdiqlanmagan" yoki "Smart App Control" xabari
+chiqmasligi uchun quyidagini bajaring:
+
+1. HR_Management_Trust.cer faylini sichqoncha bilan 2 marta bosing
+2. "Certificate" oynasi chiqadi -> "Install Certificate..." tugmasini bosing
+3. "Store Location" da "Current User" tanlangan bo'lsin -> "Next"
+4. "Place all certificates in the following store" ni belgilang
+5. "Browse..." -> "Trusted Root Certification Authorities" ni tanlang -> OK
+6. "Next" -> "Finish" -> "Yes" (tasdiqlash so'ralsa) -> "OK"
+7. Xuddi shu faylni yana 2 marta bosib, bu safar "Trusted Publishers"
+   store'iga ham o'rnating (4-5-qadamlarni takrorlang)
+
+
+QADAM 2: DASTURNI O'RNATISH
+---------------------------
+1. AGAR ESKI VERSIYA O'RNATILGAN BO'LSA — avval uni yoping
+   (systray'da qolgan bo'lsa ham). Yangi Setup eski ishlayotgan
+   dasturni avtomatik yopib qo'yadi.
+2. Setup.exe faylini 2 marta bosing
+3. Agar "More info" / "Run anyway" tugmasi chiqsa — uni bosing
+4. O'rnatish tugagach, dastur avtomatik ochiladi va desktopda ikonka chiqadi
+
+
+MUHIM:
+- Sertifikatni FAQAT 1 MARTA o'rnatish yetarli. Keyingi yangi
+  Setup.exe versiyalari uchun qayta o'rnatish shart emas.
+- Agar "Smart App Control" yoki "Windows protected your PC" xabari
+  chiqsa va o'rnatilmasa:
+    1) HR_Management_Trust.cer ni QADAM 1 dagidek o'rnating
+    2) Yoki: Windows Security -> App & browser control ->
+       Smart App Control -> "Off" qiling
+- Agar "Set up file is corrupted / Another version is being installed"
+  chiqsa: kompyuterni qayta ishga tushirib, yana urinib ko'ring.
+- Savol bo'lsa: dasturni yetkazib bergan shaxs bilan bog'laning.
+
+
+SERVER MANZILINI O'ZGARTIRISH
+-----------------------------
+1-USUL (ENG OSON): ILOVA ICHIDAN
+   Dasturni oching. Kirish (login) ekranining yuqori o'ng
+   burchagidagi "tishli g'ildirak" (settings) tugmasini bosing:
+   - "API manzili (baseUrl)" maydoniga yangi manzilni yozing
+   - "Test ulanish" tugmasini bosing — manzil ishlayotganini ko'rasiz
+   - "Saqlash" tugmasini bosing
+   Saqlangach, manzil avtomatik qo'llaniladi. Qayta o'rnatish kerak EMAS.
+
+   DIQQAT: manzilni http:// yoki https:// siz yozsangiz ham bo'ladi:
+   - "10.64.110.57:8081" yoki "localhost:8081" kiritsangiz, ilova avval
+     https:// bilan, ishlamasa http:// bilan sinab ko'radi va ishlaganini
+     saqlaydi.
+   - Backend O'ZI TURGAN KOMPYUTERDA ishlasa: "localhost:8081" kiriting
+     (bu eng ishonchli variant).
+
+2-USUL: FAYLDAN O'ZGARTIRISH
+   Dastur o'rnatilgan papkada (odatda:
+   %LOCALAPPDATA%\Programs\HR Management) "hr_config.json" fayli bor.
+   Uning ichida:
+
+  {
+    "baseUrl": "http://localhost:8081"
+  }
+
+   Server manzili o'zgarsa, shu faylni Notepad'da ochib, baseUrl qiymatini
+   yangi manzilga yozing va saqlang. Dasturni qayta ishga tushirsangiz,
+   yangi manzil avtomatik o'qiladi.
+
+
+ULANISH KELISHMASA NIMA QILISH KERAK
+------------------------------------
+Agar "Test ulanish" "Ulanishmadi — manzilni tekshiring" degan xato bersa:
+
+1. BACKEND KOMPYUTERDA (server ishlayotgan mashina):
+   a) Backend ishga tushganiga ishonch hosil qiling
+      (server oynasida "started on port ..." yozuvini ko'ring).
+   b) Qaysi portda ishlayotganini tekshiring — buyruq satrida (cmd):
+        netstat -ano | findstr 8081
+      (agar 8081 chiqmasa, boshqa port: 8080, 8000, 9090 ...).
+   c) Backend "localhost" ga emas, HAMMA tarmoqqa ulanishi uchun
+      "0.0.0.0" ga bog'langan bo'lishi kerak. Aks holda boshqa
+      kompyuterlar (va IP bilan o'z mashinangiz ham) kira olmaydi.
+   d) Windows Firewall'da shu portga kirish ruxsat berilgan bo'lsin.
+
+2. ILOVA O'RNATILGAN KOMPYUTERDA:
+   a) Agar ilova VA backend BIR xil kompyuterda bo'lsa:
+      settings'da "localhost:8081" deb yozing (IP o'rniga).
+   b) Boshqa kompyuterda bo'lsa: "10.64.110.57:8081" deb yozing
+      (backend kompyuterning IP-si). Tarmoq bir xil bo'lishi kerak.
+
+3. http / https farqi: ilova endi avtomatik topadi. Iloji bo'lsa
+   http:// yoki https:// ni o'zingiz ham aniq yozing, masalan:
+      http://10.64.110.57:8081    yoki    https://10.64.110.57
+
+
+
+MICROSOFT XAVFSIZLIGI (Smart App Control / Defender)
+-----------------------------------------------------
+Agar Setup.exe yoki dastur quyidagi xabarlardan biri bilan bloklansa:
+  - "Windows protected your PC"
+  - "An Application Control policy has blocked this file"
+  - "A smart screen warning" / "Unknown publisher"
+unda:
+
+1. AVVAL HR_Management_Trust.cer ni QADAM 1 dagidek o'rnating.
+2. Agar hali ham bloklansa, Smart App Control ni o'chiring:
+   Windows Security -> App & browser control -> Smart App Control
+   -> "Off" tanlang (Tasdiqlang).
+   Diqqat: Smart App Control o'chirilgach, uni qayta yoqish
+   Windows UI orqali mumkin emas (boshqa nusxalar bloklanmaydi).
+3. Antivirus (Defender) dasturni "threat" deb ko'rsatsa:
+   Windows Security -> Virus & threat protection -> Protection
+   history -> kerakli elementni topib "Allow on device" bosing.
+   Yoki dasturni o'rnatib bo'lgach, "Exclusions" ga qo'shing:
+   Settings -> Virus & threat protection -> Exclusions ->
+   Add folder -> %LOCALAPPDATA%\Programs\HR Management
+   Izoh: HR Management ilovasi hech qanday virus emas; barcha
+   fayllar shu kompyuterda build qilingan.

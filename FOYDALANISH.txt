@@ -1,0 +1,13 @@
+HRMS DASTURI — O'RNATISH VA KIRISH
+
+1. Setup.exe faylini oching va "Install" tugmasini bosing.
+2. Dastur ochilgach quyidagi ma'lumot bilan kiring:
+
+   Email:    admin2@hrms.uz
+   Parol:    muhammadali
+
+3. Barcha bo'limlar (Xodimlar, Unvonlar shajarasi, Ta'til, Jazo, Mukofot,
+   Kasallik, Pensiya, Hujjatlar, Shtat) real ma'lumotlar bilan ishlaydi.
+
+Eslatma: Hozirgi bosqichda serverda ma'lumotlar yangi (kam xodim), qo'shish/
+tahrirlash/o'chirish amallari backend tomonidan ochilishi kutilmoqda.

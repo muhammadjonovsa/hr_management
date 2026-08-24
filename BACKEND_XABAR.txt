@@ -1,0 +1,57 @@
+HRMS — JONLI TEKSHIRUV NATIJASI (54.167.17.66:8080)
+
+Salom. Bugun serverni admin2@hrms.uz bilan jonli tekshirdik. Natijalar:
+
+1) ISHLAYAPTI (tasdiqlandi):
+- Punishment: POST / PUT / DELETE
+- Awards: POST / PUT (JSON) / DELETE
+- Employee: PUT (tahrirlash)
+- Sick Leave: POST / DELETE
+- Department: POST / DELETE
+- Hujjatlar: upload / count / employee / filter / search / download / replace
+- Barcha GET endpointlari
+
+2) HALI 403 (valid ADMIN token bilan, bo'sh body):
+- POST /api/vacation-schedule
+- POST /api/pensioners
+- POST /api/employees (yangi xodim qo'shish)
+- POST /api/auth/refresh
+- POST /api/auth/register
+- GET /api/staff-position/full/department (app ishlatmaydi, kichik)
+
+3) XATONING ANIQ MOHIYATI (bizning IP: 213.230.78.155):
+Javob HTTP 403, body BO'SH, lekin header'lar Spring Security'nikidir
+(X-Frame-Options: DENY, nosniff, no-store). Ya'ni rad etish WAF/nginx'dan
+EMAS, serverning o'z security filteridan kelmoqda.
+
+Qo'shimcha aniq dalillar:
+- OPTIONS /api/vacation-schedule -> 200, "Allow: GET,HEAD,POST,OPTIONS"
+  -> yo'l ro'yxatga olingan, POST usuli ruxsat etilgan.
+- POST /api/zzz-nonexistent (yo'q yo'l) -> 403 (404 EMAS!)
+  -> security filter controller'ga yetkazmasdan rad qiladi.
+- Xuddi shu token bilan GET'lar 200, punishments/awards/sick-leave/department
+  POST/DELETE 200, lekin vacation/pensioners/employees POST 403.
+- Bu endpointlarning xulosasi: security config'da aynan shu yozuv yo'llariga
+  hasIpAddress/IP allowlist yoki alohida filter qo'yilgan (yoki nginx'da shu
+  yo'llarga IP cheklovi bor). Iltimos:
+  (a) Spring Security'dagi authorizeHttpRequests / hasIpAddress / custom filterlarni tekshiring,
+  (b) nginx/WAF config'ida shu yo'llarga IP-allowlist bo'lsa oching,
+  (c) local'dagi yangi konfiguratsiya production serverga to'liq deploy qilinganini tasdiqlang.
+  Sinov uchun: bizning IP (213.230.78.155) allowlist'ga vaqtincha qo'shing, tasdiqlang.
+
+4) SICK LEAVE SWAP BUG (hali bor):
+POST /api/sick-leave yaratishda employeeFullName va diseaseName joyi almashib saqlanmoqda.
+Masalan: employeeFullName="GRIPP", diseaseName="Alisher Baxti" qaytdi. Iltimos tuzating.
+(App buni resolveServerSwap bilan kompensatsiya qiladi, lekin to'g'ri tuzatish kerak.)
+
+5) 403 XATOLAR BO'SH BODY QAYTARYAPTI:
+Hech bo'lmaganda {"error":"...","status":403} bo'lsa, sababni topish oson bo'lardi.
+Agar samarali bo'lsa, ushbu endpoingilar uchun AccessDeniedHandler'ga log
+qo'shib, rad etish sababini yozib qo'ying (IP, path, method, authorities).
+
+6) TEST QOLDIQLARI:
+- Employee id=2 uchun "test_upload.txt" (ANKETA) hujjati qoldi (DELETE endpoint yo'q).
+  Qo'lda o'chirib tashlasangiz bo'ladi.
+- Avvalgi testlardan oldingi serverda qolgan yozuvlar ham bor.
+
+Iltimos, yozuv operatsiyalari ochilgach xabar bering — darhol qayta tekshirib beramiz.
