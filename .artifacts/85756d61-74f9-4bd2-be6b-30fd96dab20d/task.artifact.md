@@ -1,0 +1,3 @@
+- [x] Modify `AddEmployeePanel` to change Position field to `DesktopTextField`
+- [x] Remove slot occupancy and empty list checks for positions in `_save()`
+- [x] Verify changes in UI

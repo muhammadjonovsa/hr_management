@@ -13,6 +13,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Create the application mutex so the installer (CloseApplications)
+  // can detect and close a running instance before updating files.
+  ::CreateMutexW(nullptr, FALSE, L"HRManagementAppMutex");
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

@@ -1,172 +1,253 @@
 import 'package:flutter/material.dart';
-import '../widgets/modern_card.dart';
-import '../widgets/page_header.dart';
-import '../core/design_system.dart';
+import 'package:provider/provider.dart';
 
-class StaffChartPanel extends StatelessWidget {
-  const StaffChartPanel({super.key});
+import '../../core/org/org_tree_controller.dart';
+import '../../data/models/department.dart';
+import '../../data/models/employee.dart';
+import '../../data/models/position.dart';
+import '../../data/providers/app_data_provider.dart';
+import '../core/design_system.dart';
+import '../widgets/classic_org_chart.dart';
+import '../widgets/panel.dart';
+
+class StaffChartPanel extends StatefulWidget {
+  final int? highlightEmployeeId;
+  final ValueChanged<int>? onViewProfile;
+  final ValueChanged<int>? onEditEmployee;
+  final ValueChanged<int>? onViewDocuments;
+  final ValueChanged<int>? onTransferEmployee;
+  final ValueChanged<int>? onVacation;
+  final ValueChanged<int>? onAwards;
+  final ValueChanged<int>? onDisciplinary;
+  final ValueChanged<int>? onMedicalHistory;
+  final ValueChanged<int>? onDeleteEmployee;
+
+  const StaffChartPanel({
+    super.key,
+    this.highlightEmployeeId,
+    this.onViewProfile,
+    this.onEditEmployee,
+    this.onViewDocuments,
+    this.onTransferEmployee,
+    this.onVacation,
+    this.onAwards,
+    this.onDisciplinary,
+    this.onMedicalHistory,
+    this.onDeleteEmployee,
+  });
+
+  @override
+  State<StaffChartPanel> createState() => _StaffChartPanelState();
+}
+
+class _StaffChartPanelState extends State<StaffChartPanel> {
+  final OrgTreeController _treeController = OrgTreeController();
+  final TextEditingController _searchCtl = TextEditingController();
+  List<Employee> _searchResults = [];
+  bool _showSearch = false;
+  int? _highlightEmployeeId;
+
+  List<Employee>? _lastEmployees;
+  List<Department>? _lastDepartments;
+  List<Position>? _lastPositions;
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildTree();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _rebuildTree();
+  }
+
+  @override
+  void dispose() {
+    _treeController.dispose();
+    _searchCtl.dispose();
+    super.dispose();
+  }
+
+  void _rebuildTree() {
+    final data = context.read<AppDataProvider>();
+    if (identical(data.employees, _lastEmployees) &&
+        identical(data.departments, _lastDepartments) &&
+        identical(data.positions, _lastPositions)) {
+      return;
+    }
+    _lastEmployees = data.employees;
+    _lastDepartments = data.departments;
+    _lastPositions = data.positions;
+    _treeController.rebuild(
+      employees: data.employees,
+      departments: data.departments,
+      positions: data.positions,
+    );
+  }
+
+  void _onSearch(String q) {
+    final data = context.read<AppDataProvider>();
+    if (q.trim().isEmpty) {
+      setState(() {
+        _searchResults = [];
+        _showSearch = false;
+      });
+      return;
+    }
+    final ql = q.toLowerCase();
+    setState(() {
+      _showSearch = true;
+      _searchResults = data.employees
+          .where((e) =>
+              e.status == 'active' && e.fullName.toLowerCase().contains(ql))
+          .toList();
+    });
+  }
+
+  void _selectSearchResult(int employeeId) {
+    setState(() {
+      _showSearch = false;
+      _searchCtl.clear();
+      _highlightEmployeeId = employeeId;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ModernCard(
+    final data = context.watch<AppDataProvider>();
+    _rebuildTree();
+
+    return Panel(
+      title: 'Штат тузилмаси',
+      trailing: SizedBox(
+        width: 280,
+        child: TextField(
+          controller: _searchCtl,
+          decoration: InputDecoration(
+            hintText: 'Ходим қидириш...',
+            prefixIcon: Icon(Icons.search,
+                size: 20, color: AppDesign.textMuted),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            filled: true,
+            fillColor: AppDesign.backgroundLight,
+            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            isDense: true,
+            suffixIcon: _searchCtl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () {
+                      _searchCtl.clear();
+                      _onSearch('');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: _onSearch,
+        ),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PageHeader(title: 'Штат жадвали'),
-          Expanded(
-            child: SingleChildScrollView(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: MediaQuery.of(context).size.width * 0.7,
+          if (_showSearch && _searchResults.isNotEmpty)
+            Container(
+              constraints: const BoxConstraints(maxHeight: 200),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32.0),
-                    child: Column(
-                      children: [
-                        // ROW 1
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _buildChartButton('Бошлиқ', width: 250, height: 50, isPrimary: true),
-                          ],
+                ],
+              ),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: _searchResults.length,
+                itemBuilder: (ctx, i) {
+                  final e = _searchResults[i];
+                  return InkWell(
+                    onTap:
+                        e.id != null ? () => _selectSearchResult(e.id!) : null,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: AppDesign.borderColor.withValues(alpha: 0.2),
+                          ),
                         ),
-                        _buildConnectorLine(),
-                        // ROW 2
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildChartButton('ММИ бўйича ўринбосар', width: 250),
-                            _buildChartButton('Бошлиқ ўринбосари', width: 250),
-                          ],
-                        ),
-                        _buildConnectorLine(),
-                        // ROW 3
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildChartButton('1-бўлим\nбошлиғи'),
-                            _buildChartButton('2-бўлим\nбошлиғи'),
-                            _buildChartButton('3-бўлим\nбошлиғи'),
-                            const SizedBox(width: 24),
-                            _buildChartButton('Канцелярия'),
-                            _buildChartButton('Кадр'),
-                            _buildChartButton('Аналитик'),
-                          ],
-                        ),
-                        _buildConnectorLine(),
-                        // ROW 4
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildChartButton('Бухгалтер'),
-                            _buildChartButton('Техника'),
-                            _buildChartButton('Техника'),
-                            const SizedBox(width: 24),
-                            _buildChartButton('Завхоз'),
-                            _buildChartButton('Авто'),
-                            _buildChartButton('Авто'),
-                          ],
-                        ),
-                        _buildConnectorLine(),
-                        // Center block
-                        _buildChartButton('Аналитик', width: 140),
-                        _buildConnectorLine(),
-                        // 1 bolim orinbosar blocks
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _buildChartButton('1-бўлим\nўринбосари'),
-                            const SizedBox(width: 32),
-                            _buildChartButton('1-бўлим\nўринбосари'),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // 4x3 Grid for 1 bo'lim
-                        ...List.generate(3, (rowIndex) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 16.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(4, (colIndex) {
-                                String text = rowIndex == 0 ? '1-бўлим катта\nходим' : '1-бўлим\nходим';
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: _buildChartButton(text),
-                                );
-                              }),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.person,
+                              size: 18, color: AppDesign.primaryBlue),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(e.fullName,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13)),
+                                Text(
+                                  '${e.staffPositionNameStr} · ${e.departmentNameStr}',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: AppDesign.textMuted),
+                                ),
+                              ],
                             ),
-                          );
-                        }),
-                        _buildConnectorLine(),
-                        // 2 bolim boshligi blocks
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _buildChartButton('2-бўлим\nбошлиғи'),
-                            const SizedBox(width: 32),
-                            _buildChartButton('2-бўлим қўриқ.\nбошлиғи'),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                         // 4x2 Grid for 2 bo'lim
-                        ...List.generate(2, (rowIndex) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 16.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(4, (colIndex) {
-                                String text = rowIndex == 0 ? '2-бўлим катта\nходим' : '2-бўлим\nходим';
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                  child: _buildChartButton(text),
-                                );
-                              }),
-                            ),
-                          );
-                        }),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-          ),
+          if (_showSearch &&
+              _searchResults.isEmpty &&
+              _searchCtl.text.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Ходим топилмади',
+                style: TextStyle(color: AppDesign.textMuted),
+              ),
+            ),
+          Expanded(child: _buildChartArea(data)),
         ],
       ),
     );
   }
 
-  Widget _buildConnectorLine() {
-    return Container(
-      width: 2,
-      height: 24,
-      color: AppDesign.primaryBlue.withOpacity(0.3),
-    );
-  }
-
-  Widget _buildChartButton(String title, {double width = 120, double height = 56, bool isPrimary = false}) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: isPrimary ? AppDesign.primaryBlue : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppDesign.primaryBlue.withOpacity(0.5), width: 1.5),
-        boxShadow: AppDesign.modernShadow,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Center(
+  Widget _buildChartArea(AppDataProvider data) {
+    if (data.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (data.employees.isEmpty) {
+      return Center(
         child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: isPrimary ? Colors.white : AppDesign.primaryBlue,
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
+          'Ходимлар маълумотлари йўқ',
+          style: TextStyle(color: AppDesign.textMuted, fontSize: 15),
         ),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: ClassicOrgChart(
+        controller: _treeController,
+        highlightEmployeeId:
+            widget.highlightEmployeeId ?? _highlightEmployeeId,
+        onViewProfile: widget.onViewProfile,
       ),
     );
   }
